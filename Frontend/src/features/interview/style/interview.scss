@@ -112,6 +112,95 @@ $severity-low: #3fb950;
     }
 }
 
+.download-resume-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+
+    &--loading {
+        opacity: 0.75;
+        cursor: wait;
+    }
+
+    &:disabled {
+        cursor: wait;
+    }
+}
+
+.interview-nav__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid $border-color;
+    margin-top: 0.5rem;
+}
+
+.logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    background: rgba($accent, 0.06);
+    border: 1px solid rgba($accent, 0.25);
+    color: $text-primary;
+    font-family: $font-stack;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.65rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+
+    &__icon {
+        flex-shrink: 0;
+        stroke: $accent;
+        transition: stroke 0.2s;
+    }
+
+    &:hover {
+        background: rgba($accent, 0.14);
+        border-color: rgba($accent, 0.5);
+        color: $accent;
+        box-shadow: 0 0 12px rgba($accent, 0.15);
+
+        .logout-btn__icon {
+            stroke: $accent;
+        }
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+}
+
+.download-error {
+    color: $severity-high;
+    font-size: 0.75rem;
+    margin-top: 0.5rem;
+    line-height: 1.4;
+}
+
+.btn-spinner {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 // ── Center Content ────────────────────────────────────────────────────────────
 .interview-content {
     flex: 1;

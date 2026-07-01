@@ -14,13 +14,11 @@ export const generateInterviewReport = async ({ jobDescription, selfDescription,
     const formData = new FormData()
     formData.append("jobDescription", jobDescription)
     formData.append("selfDescription", selfDescription)
-    formData.append("resume", resumeFile)
+    if (resumeFile) {
+        formData.append("resume", resumeFile)
+    }
 
-    const response = await api.post("/api/interview/", formData, {
-        headers: {
-            "Content-Type": "multipart/form-data"
-        }
-    })
+    const response = await api.post("/api/interview/", formData)
 
     return response.data
 
@@ -50,10 +48,31 @@ export const getAllInterviewReports = async () => {
 /**
  * @description Service to generate resume pdf based on user self description, resume content and job description.
  */
-export const generateResumePdf = async ({ interviewReportId }) => {
-    const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}`, null, {
-        responseType: "blob"
-    })
+async function parseBlobError(blob) {
+    const text = await blob.text()
+    try {
+        const parsed = JSON.parse(text)
+        return parsed.message || "Failed to generate resume PDF."
+    } catch {
+        return "Failed to generate resume PDF."
+    }
+}
 
-    return response.data
+export const generateResumePdf = async ({ interviewReportId }) => {
+    try {
+        const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}`, null, {
+            responseType: "blob"
+        })
+
+        if (response.data.type === "application/json") {
+            throw new Error(await parseBlobError(response.data))
+        }
+
+        return response.data
+    } catch (error) {
+        if (error.response?.data instanceof Blob) {
+            throw new Error(await parseBlobError(error.response.data))
+        }
+        throw error
+    }
 }

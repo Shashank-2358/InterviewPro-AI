@@ -1,11 +1,11 @@
-import { useContext, useEffect } from "react";
-import { AuthContext } from "../auth.context";
-import { login, register, logout, getMe } from "../services/auth.api";
+import { useContext } from "react";
+import { useNavigate } from "react-router";
+import { AuthContext } from "../auth.context";import { login, register, logout } from "../services/auth.api";
 
 
 
 export const useAuth = () => {
-
+    const navigate = useNavigate()
     const context = useContext(AuthContext)
     const { user, setUser, loading, setLoading } = context
 
@@ -39,28 +39,16 @@ export const useAuth = () => {
         try {
             const data = await logout()
             setUser(null)
+
+            navigate("/login", {
+                replace: true
+            })
         } catch (err) {
 
         } finally {
             setLoading(false)
         }
     }
-
-    useEffect(() => {
-
-        const getAndSetUser = async () => {
-            try {
-
-                const data = await getMe()
-                setUser(data.user)
-            } catch (err) { } finally {
-                setLoading(false)
-            }
-        }
-
-        getAndSetUser()
-
-    }, [])
 
     return { user, loading, handleRegister, handleLogin, handleLogout }
 }
