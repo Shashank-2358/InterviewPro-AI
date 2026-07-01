@@ -12,7 +12,17 @@ const interviewRouter = express.Router()
  * @description generate new interview report on the basis of user self description,resume pdf and job description.
  * @access private
  */
-interviewRouter.post("/", authMiddleware.authUser, upload.single("resume"), interviewController.generateInterViewReportController)
+interviewRouter.post("/", authMiddleware.authUser, (req, res, next) => {
+    upload.single("resume")(req, res, (err) => {
+        if (err) {
+            const message = err.code === "LIMIT_FILE_SIZE"
+                ? "File too large. Maximum size is 5MB."
+                : err.message
+            return res.status(400).json({ message })
+        }
+        next()
+    })
+}, interviewController.generateInterViewReportController)
 
 /**
  * @route GET /api/interview/report/:interviewId

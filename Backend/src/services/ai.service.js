@@ -7,6 +7,65 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
 })
 
+const MODEL_FALLBACKS = [
+    process.env.GEMINI_MODEL,
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-3-flash-preview",
+].filter(Boolean).filter((model, index, models) => models.indexOf(model) === index)
+
+const MAX_RETRIES_PER_MODEL = 3
+
+function isRetryableError(err) {
+    const status = err?.status ?? err?.error?.code
+    return status === 429 || status === 503 || err?.error?.status === "UNAVAILABLE"
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function generateStructuredContent({ prompt, schema }) {
+    const config = {
+        responseMimeType: "application/json",
+        responseSchema: zodToJsonSchema(schema),
+    }
+
+    let lastError
+
+    for (const model of MODEL_FALLBACKS) {
+        for (let attempt = 0; attempt < MAX_RETRIES_PER_MODEL; attempt++) {
+            try {
+                const response = await ai.models.generateContent({
+                    model,
+                    contents: prompt,
+                    config,
+                })
+
+                return JSON.parse(response.text)
+            } catch (err) {
+                lastError = err
+
+                if (!isRetryableError(err)) {
+                    throw err
+                }
+
+                if (attempt < MAX_RETRIES_PER_MODEL - 1) {
+                    await sleep(Math.pow(2, attempt) * 1000)
+                }
+            }
+        }
+    }
+
+    const message = lastError?.error?.message
+        || lastError?.message
+        || "AI service is temporarily unavailable. Please try again in a few minutes."
+
+    const error = new Error(message)
+    error.status = lastError?.status ?? 503
+    throw error
+}
+
 
 const interviewReportSchema = z.object({
     matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job describe"),
@@ -41,16 +100,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
                         Job Description: ${jobDescription}
 `
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(interviewReportSchema),
-        }
-    })
-
-    return JSON.parse(response.text)
+    return generateStructuredContent({ prompt, schema: interviewReportSchema })
 
 
 }
@@ -95,17 +145,7 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
                         The resume should not be so lengthy, it should ideally be 1-2 pages long when converted to PDF. Focus on quality rather than quantity and make sure to include all the relevant information that can increase the candidate's chances of getting an interview call for the given job description.
                     `
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseSchema: zodToJsonSchema(resumePdfSchema),
-        }
-    })
-
-
-    const jsonContent = JSON.parse(response.text)
+    const jsonContent = await generateStructuredContent({ prompt, schema: resumePdfSchema })
 
     const pdfBuffer = await generatePdfFromHtml(jsonContent.html)
 
