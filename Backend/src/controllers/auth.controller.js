@@ -1,7 +1,7 @@
 const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
-const tokenBlacklistModel = require("../models/blacklist.model")
+const { blacklistToken } = require("../services/tokenBlacklist.service")
 
 const cookieOptions = {
     httpOnly: true,
@@ -114,7 +114,7 @@ async function logoutUserController(req, res) {
     const token = req.cookies.token
 
     if (token) {
-        await tokenBlacklistModel.create({ token })
+        await blacklistToken(token)
     }
 
     res.clearCookie("token", cookieOptions)

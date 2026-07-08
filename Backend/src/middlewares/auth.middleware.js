@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken")
-const tokenBlacklistModel = require("../models/blacklist.model")
+const { isTokenBlacklisted } = require("../services/tokenBlacklist.service")
 
 
 
@@ -13,11 +13,7 @@ async function authUser(req, res, next) {
         })
     }
 
-    const isTokenBlacklisted = await tokenBlacklistModel.findOne({
-        token
-    })
-
-    if (isTokenBlacklisted) {
+    if (await isTokenBlacklisted(token)) {
         return res.status(401).json({
             message: "token is invalid"
         })
